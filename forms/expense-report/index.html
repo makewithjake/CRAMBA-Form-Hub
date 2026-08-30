@@ -4,10 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Expense Report | CRAMBA Forms Hub</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;700;800&family=Outfit:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
     <link rel="stylesheet" href="../../assets/css/styles.css" />
   </head>
   <body>
     <main class="page-shell subpage">
+      <a class="back-link no-print" href="../../index.html">Back to Forms Hub</a>
+
       <header class="letterhead" aria-label="CRAMBA letterhead">
         <img
           src="../../assets/img/cramba-letterhead.png"
@@ -15,14 +23,222 @@
         />
       </header>
 
-      <a class="back-link" href="../../index.html">Back to Forms Hub</a>
-      <h1>Expense Report</h1>
-      <section class="placeholder">
-        <p>Form fields will be added in the next phase.</p>
-        <p>
-          Planned action: include an Export as PDF button that uses 8.5 x 11 in print formatting.
-        </p>
-      </section>
+      <div class="form-header-row">
+        <div>
+          <h1 class="compact-title">Reimbursement Expense Report</h1>
+        </div>
+      </div>
+
+      <form class="expense-form" id="expense-form">
+        <section class="form-card">
+          <div class="form-grid">
+            <label>
+              <span>Name</span>
+              <input type="text" name="name" placeholder="Full name" />
+            </label>
+
+            <label>
+              <span>Submission Date</span>
+              <input type="date" name="submissionDate" />
+            </label>
+
+            <label class="full-width">
+              <span>Address</span>
+              <input type="text" name="address" placeholder="Street address, city, state, ZIP" />
+            </label>
+
+            <label class="full-width">
+              <span>Email Address</span>
+              <input type="email" name="email" placeholder="name@example.com" />
+            </label>
+          </div>
+        </section>
+
+        <section class="form-card">
+          <div class="table-wrap">
+            <table class="expense-table" aria-label="Expense report expense rows">
+              <thead>
+                <tr>
+                  <th>Receipt Date</th>
+                  <th>Vendor / Store</th>
+                  <th>Item Description(s)</th>
+                  <th>Total Cost w/o Tax</th>
+                  <th>Sales Tax</th>
+                  <th>Total</th>
+                  <th class="no-print">Del</th>
+                </tr>
+              </thead>
+              <tbody id="expense-table-body"></tbody>
+            </table>
+          </div>
+
+          <div class="table-toolbar table-add-row no-print">
+            <button type="button" id="add-item-button">+ Add Item</button>
+          </div>
+
+          <div class="grand-total-row">
+            <label for="grand-total">Grand Total</label>
+            <input id="grand-total" type="text" value="$0.00" readonly />
+          </div>
+        </section>
+
+        <section class="form-card reimbursement-section">
+          <div class="reimbursement-grid">
+            <fieldset>
+              <legend>How would you like to be reimbursed?</legend>
+              <div class="radio-list">
+                <label><input type="radio" name="reimbursement" value="paypal" /> PayPal</label>
+                <label><input type="radio" name="reimbursement" value="check" /> Check</label>
+              </div>
+            </fieldset>
+
+            <div class="reimbursement-side-panel">
+              <label id="paypal-email-field" class="hidden">
+                <span>PayPal Email</span>
+                <input type="email" name="paypalEmail" placeholder="paypal@example.com" />
+              </label>
+
+              <p id="check-reimbursement-note" class="form-note hidden">
+                Check processing may take up to 2-3 weeks. Select paypal for quicker reimbursement.
+              </p>
+            </div>
+          </div>
+
+          <label class="full-width notes-field">
+            <span>Notes</span>
+            <textarea name="notes" rows="4" placeholder="Add any relevant notes. Were items used for a trail system? Equipment maintenance or purchases? Etc."></textarea>
+          </label>
+        </section>
+
+        <section class="form-card instructions-card no-print">
+          <h2>Submission Instructions</h2>
+          <ol>
+            <li>Fill out this form.</li>
+            <li>Download this form as a PDF.</li>
+            <li>Email the completed PDF and receipts to <a href="mailto:treasurer@cramba.org">treasurer@cramba.org</a>.</li>
+          </ol>
+
+          <div class="action-row no-print">
+            <button type="button" id="download-pdf-button">Download PDF</button>
+          </div>
+        </section>
+      </form>
+
+      <footer class="print-footer-note">
+        If reimbursement is not received within 1 week, email treasurer@cramba.org for an update.
+      </footer>
+
+      <footer class="form-footer">
+        <p>CRAMBA-IMBA is a 501(c)(3) Non-Profit Organization &nbsp;&bull;&nbsp; EIN: 45&ndash;1603704</p>
+      </footer>
     </main>
+
+    <script>
+      (function initializeExpenseReport() {
+        const MAX_ROWS = 15;
+        const tableBody = document.getElementById('expense-table-body');
+        const addItemButton = document.getElementById('add-item-button');
+        const printButton = document.getElementById('download-pdf-button');
+        const grandTotalInput = document.getElementById('grand-total');
+        const reimbursementRadios = document.querySelectorAll('input[name="reimbursement"]');
+        const paypalEmailField = document.getElementById('paypal-email-field');
+        const checkReimbursementNote = document.getElementById('check-reimbursement-note');
+        const moneyFormatter = new Intl.NumberFormat('en-US', {
+          style: 'currency',
+          currency: 'USD',
+        });
+
+        let rowCount = 0;
+
+        function formatCurrency(value) {
+          return moneyFormatter.format(Number(value) || 0);
+        }
+
+        function recalculateGrandTotal() {
+          let total = 0;
+          tableBody.querySelectorAll('.row-total').forEach((input) => {
+            const numericValue = Number(String(input.value).replace(/[$,]/g, '')) || 0;
+            total += numericValue;
+          });
+          grandTotalInput.value = formatCurrency(total);
+        }
+
+        function createExpenseRow() {
+          const row = document.createElement('tr');
+          row.className = 'expense-row';
+
+          row.innerHTML = `
+            <td><input type="date" aria-label="Receipt date" /></td>
+            <td><input type="text" aria-label="Vendor or store" placeholder="Vendor / store" /></td>
+            <td><textarea class="table-textarea description-input" rows="1" aria-label="Item description" placeholder="Item description(s)"></textarea></td>
+            <td><input type="number" class="money-input cost-input" min="0" step="0.01" placeholder="0.00" /></td>
+            <td><input type="number" class="money-input tax-input" min="0" step="0.01" placeholder="0.00" /></td>
+            <td><input type="text" class="money-input row-total" value="$0.00" readonly /></td>
+            <td class="no-print"><button type="button" class="row-delete-button" aria-label="Delete expense row">x</button></td>
+          `;
+
+          const costInput = row.querySelector('.cost-input');
+          const taxInput = row.querySelector('.tax-input');
+          const totalInput = row.querySelector('.row-total');
+          const descriptionInput = row.querySelector('.description-input');
+          const deleteButton = row.querySelector('.row-delete-button');
+
+          const autoGrow = () => {
+            descriptionInput.style.height = 'auto';
+            descriptionInput.style.height = `${descriptionInput.scrollHeight}px`;
+          };
+
+          const updateTotal = () => {
+            const rawCost = Number.parseFloat(costInput.value) || 0;
+            const rawTax = Number.parseFloat(taxInput.value) || 0;
+            const total = rawCost + rawTax;
+            totalInput.value = formatCurrency(total);
+            recalculateGrandTotal();
+          };
+
+          costInput.addEventListener('input', updateTotal);
+          taxInput.addEventListener('input', updateTotal);
+          descriptionInput.addEventListener('input', autoGrow);
+          deleteButton.addEventListener('click', () => {
+            row.remove();
+            rowCount = Math.max(0, rowCount - 1);
+            addItemButton.disabled = rowCount >= MAX_ROWS;
+            recalculateGrandTotal();
+          });
+
+          autoGrow();
+
+          return row;
+        }
+
+        function addExpenseRow() {
+          if (rowCount >= MAX_ROWS) {
+            addItemButton.disabled = true;
+            return;
+          }
+
+          tableBody.appendChild(createExpenseRow());
+          rowCount += 1;
+          addItemButton.disabled = rowCount >= MAX_ROWS;
+        }
+
+        function updatePaypalField() {
+          const selected = document.querySelector('input[name="reimbursement"]:checked');
+          paypalEmailField.classList.toggle('hidden', !(selected && selected.value === 'paypal'));
+          checkReimbursementNote.classList.toggle('hidden', !(selected && selected.value === 'check'));
+        }
+
+        reimbursementRadios.forEach((radio) => {
+          radio.addEventListener('change', updatePaypalField);
+        });
+
+        addItemButton.addEventListener('click', addExpenseRow);
+        printButton.addEventListener('click', () => window.print());
+
+        addExpenseRow();
+
+        updatePaypalField();
+      })();
+    </script>
   </body>
 </html>
