@@ -122,11 +122,23 @@
           return moneyFormatter.format(Number(value) || 0);
         }
 
+        function parseCurrency(value) {
+          return Number.parseFloat(String(value).replace(/[^0-9.-]/g, '')) || 0;
+        }
+
+        function formatMoneyField(input) {
+          const rawValue = String(input.value || '').trim();
+          if (!rawValue) {
+            return;
+          }
+          input.value = formatCurrency(parseCurrency(rawValue));
+        }
+
         function recalculateTotals() {
           let subtotal = 0;
 
           tableBody.querySelectorAll('.line-total').forEach((input) => {
-            const numericValue = Number.parseFloat(input.value) || 0;
+            const numericValue = parseCurrency(input.value);
             subtotal += numericValue;
           });
 
@@ -139,7 +151,7 @@
 
           row.innerHTML = `
             <td><textarea class="table-textarea invoice-description-input" rows="1" aria-label="Description" placeholder="Line item description"></textarea></td>
-            <td><input type="number" class="money-input line-total" min="0" step="0.01" placeholder="0.00" /></td>
+            <td><input type="text" inputmode="decimal" class="money-input line-total" placeholder="$0.00" /></td>
             <td class="no-print row-delete-cell"><button type="button" class="row-delete-button" aria-label="Delete invoice row">x</button></td>
           `;
 
@@ -154,6 +166,10 @@
 
           descriptionInput.addEventListener('input', autoGrow);
           lineTotalInput.addEventListener('input', recalculateTotals);
+          lineTotalInput.addEventListener('blur', () => {
+            formatMoneyField(lineTotalInput);
+            recalculateTotals();
+          });
           deleteButton.addEventListener('click', () => {
             row.remove();
             rowCount = Math.max(0, rowCount - 1);

@@ -140,10 +140,22 @@
           return moneyFormatter.format(Number(value) || 0);
         }
 
+        function parseCurrency(value) {
+          return Number.parseFloat(String(value).replace(/[^0-9.-]/g, '')) || 0;
+        }
+
+        function formatMoneyField(input) {
+          const rawValue = String(input.value || '').trim();
+          if (!rawValue) {
+            return;
+          }
+          input.value = formatCurrency(parseCurrency(rawValue));
+        }
+
         function recalculateGrandTotal() {
           let total = 0;
           tableBody.querySelectorAll('.row-total').forEach((input) => {
-            const numericValue = Number(String(input.value).replace(/[$,]/g, '')) || 0;
+            const numericValue = parseCurrency(input.value);
             total += numericValue;
           });
           grandTotalInput.value = formatCurrency(total);
@@ -156,8 +168,8 @@
           row.innerHTML = `
             <td><input type="date" aria-label="Receipt date" /></td>
             <td><textarea class="table-textarea description-input" rows="1" aria-label="Item description" placeholder="Item description(s)"></textarea></td>
-            <td><input type="number" class="money-input cost-input" min="0" step="0.01" placeholder="0.00" /></td>
-            <td><input type="number" class="money-input tax-input" min="0" step="0.01" placeholder="0.00" /></td>
+            <td><input type="text" inputmode="decimal" class="money-input cost-input" placeholder="$0.00" /></td>
+            <td><input type="text" inputmode="decimal" class="money-input tax-input" placeholder="$0.00" /></td>
             <td><input type="text" class="money-input row-total" value="$0.00" readonly /></td>
             <td class="no-print"><button type="button" class="row-delete-button" aria-label="Delete expense row">x</button></td>
           `;
@@ -174,8 +186,8 @@
           };
 
           const updateTotal = () => {
-            const rawCost = Number.parseFloat(costInput.value) || 0;
-            const rawTax = Number.parseFloat(taxInput.value) || 0;
+            const rawCost = parseCurrency(costInput.value);
+            const rawTax = parseCurrency(taxInput.value);
             const total = rawCost + rawTax;
             totalInput.value = formatCurrency(total);
             recalculateGrandTotal();
@@ -183,6 +195,14 @@
 
           costInput.addEventListener('input', updateTotal);
           taxInput.addEventListener('input', updateTotal);
+          costInput.addEventListener('blur', () => {
+            formatMoneyField(costInput);
+            updateTotal();
+          });
+          taxInput.addEventListener('blur', () => {
+            formatMoneyField(taxInput);
+            updateTotal();
+          });
           descriptionInput.addEventListener('input', autoGrow);
           deleteButton.addEventListener('click', () => {
             row.remove();

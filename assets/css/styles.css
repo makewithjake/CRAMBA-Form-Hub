@@ -59,7 +59,8 @@ body {
 .hub-home-link-wrap {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
+  flex-wrap: wrap;
   gap: 0.85rem;
   margin: 0.2rem 0 1rem;
 }
@@ -371,6 +372,14 @@ textarea {
   font-size: 0.8rem;
   line-height: 1.2;
   text-align: left;
+  padding-left: 0.75rem;
+}
+
+.table-note {
+  margin: 0.45rem 0 0;
+  color: rgba(14, 63, 107, 0.7);
+  font-size: 0.72rem;
+  line-height: 1.4;
 }
 
 .payment-table thead th {
@@ -379,6 +388,7 @@ textarea {
   font-size: 0.8rem;
   line-height: 1.2;
   text-align: left;
+  padding-left: 0.75rem;
 }
 
 .expense-table tbody input,
@@ -581,6 +591,7 @@ textarea {
   font-size: 0.8rem;
   line-height: 1.2;
   text-align: left;
+  padding-left: 0.75rem;
 }
 
 .invoice-table th:nth-child(1),
