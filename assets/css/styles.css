@@ -57,6 +57,10 @@ body {
 }
 
 .hub-home-link-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
   margin: 0.2rem 0 1rem;
 }
 
@@ -79,6 +83,10 @@ body {
   transition: transform 180ms ease, box-shadow 180ms ease, filter 180ms ease;
 }
 
+.library-link {
+  background: linear-gradient(135deg, #2d7aac 0%, #0e3f6b 100%);
+}
+
 .hub-home-link:hover,
 .hub-home-link:focus-visible {
   transform: translateY(-1px);
@@ -88,6 +96,11 @@ body {
 }
 
 @media (max-width: 640px) {
+  .hub-home-link-wrap {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .hub-home-link {
     width: 100%;
     text-align: center;
